@@ -191,11 +191,9 @@ docker compose up -d --wait --wait-timeout 120
 
 docker compose ps
 
-SERVER_IP="$(hostname -I | awk '{print $1}')"
-
 cat > /root/odoo19-install.txt <<EOF
 Odoo 19 Docker installation completed.
-URL: http://$SERVER_IP:$ODOO_PORT
+URL: http://127.0.0.1:$ODOO_PORT
 Odoo master password: $ODOO_MASTER_PASSWORD
 PostgreSQL user: $POSTGRES_USER
 PostgreSQL password: $POSTGRES_PASSWORD
@@ -208,7 +206,7 @@ echo
 echo "========================================"
 echo " Odoo 19 Docker installation completed"
 echo "========================================"
-echo "URL: http://$SERVER_IP:$ODOO_PORT"
+echo "URL: http://127.0.0.1:$ODOO_PORT"
 echo "Credentials: /root/odoo19-install.txt"
 echo
 echo "Manage with:"

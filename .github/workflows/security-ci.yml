@@ -1,0 +1,32 @@
+name: Security configuration checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, "security/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  compose-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate Odoo network boundary
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        run: |
+          docker compose config --format json > compose.json
+          python - <<'PY'
+          import json
+          with open("compose.json", encoding="utf-8") as stream:
+              config = json.load(stream)
+          services = config["services"]
+          ports = services["odoo"].get("ports", [])
+          assert len(ports) == 1, "Expected one Odoo upstream port"
+          assert ports[0].get("host_ip") == "127.0.0.1", "Odoo must bind only to loopback"
+          assert not services["db"].get("ports"), "PostgreSQL must not be published to the host"
+          print("PASS: Odoo upstream is loopback-only and PostgreSQL is private")
+          PY
