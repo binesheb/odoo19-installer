@@ -1,6 +1,6 @@
 # odoo19-installer — Implementation Roadmap
 
-**Canonical roadmap** · Baseline: 2026-12-14 · State: **NOT ASSESSED**
+**Canonical roadmap** · Baseline: 2026-12-14 · State: **IN PROGRESS — production network hardening finding identified**
 
 Repository: `binesheb/odoo19-installer`. Derive scope, users, platforms, data sensitivity, integrations and lifecycle from actual repository evidence; do not invent details or imply completion.
 
@@ -76,3 +76,14 @@ Documentation-only improvements may proceed. Production, credentials, personal d
 | Date | Result |
 |---|---|
 | 2026-12-14 | Baseline created; project-specific state remains NOT ASSESSED pending evidence-based review |
+
+
+## Evidence-based security finding — 2026-12-14
+
+| ID | Severity | Finding | Evidence | Status | Tracking |
+|---|---|---|---|---|---|
+| ODOO-SEC-001 | P1 | Direct HTTP host exposure and mutable container image tags | `docker-compose.yml` publishes Odoo on all host interfaces; README documents direct HTTP access; Odoo/PostgreSQL images use mutable version tags; Odoo proxy mode is disabled. | OPEN — no fix claimed | https://github.com/binesheb/odoo19-installer/issues/2 |
+
+### Release gate
+
+Do not expose the Odoo host port to untrusted networks. Require a trusted HTTPS reverse proxy, restrict the upstream path, and pin image digests before production use. Validate the live proxy/firewall separately.
