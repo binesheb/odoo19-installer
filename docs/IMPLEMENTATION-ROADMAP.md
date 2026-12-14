@@ -87,3 +87,13 @@ Documentation-only improvements may proceed. Production, credentials, personal d
 ### Release gate
 
 Do not expose the Odoo host port to untrusted networks. Require a trusted HTTPS reverse proxy, restrict the upstream path, and pin image digests before production use. Validate the live proxy/firewall separately.
+
+
+## Network containment mitigation in review branch
+
+- Odoo host port now binds to 127.0.0.1 by default.
+- PostgreSQL remains unpublished to the host.
+- Installer output and README now identify the local upstream and require a trusted HTTPS reverse proxy for remote access.
+- Added CI validation for the Compose network boundary.
+- Mutable image tags and proxy trust configuration remain OPEN under issue #2.
+- Status: FIXED—UNVERIFIED until CI and deployment network checks pass.
