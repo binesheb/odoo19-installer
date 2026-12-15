@@ -87,3 +87,55 @@ Documentation-only improvements may proceed. Production, credentials, personal d
 ### Release gate
 
 Do not expose the Odoo host port to untrusted networks. Require a trusted HTTPS reverse proxy, restrict the upstream path, and pin image digests before production use. Validate the live proxy/firewall separately.
+
+
+## Fresh source-level reassessment — 2026-12-15
+
+### Scope and evidence
+
+Reviewed the complete default-branch recursive tree (not truncated) and retrieved: `README.md`, `docs/IMPLEMENTATION-ROADMAP.md`, `install.sh`, `scripts/update.sh`, `config.env`, `docker-compose.yml`, `UPDATE.md`, `.github/dependabot.yml`, `.github/workflows/ci.yml`, and `.github/workflows/validate.yml`.
+
+The tree contains no PRD, dedicated SECURITY.md, architecture/ADR, test directory, dependency lockfile, SBOM workflow, secret-scan workflow, or deployment/restore rehearsal evidence. The README and UPDATE.md provide installation/update/rollback instructions; they do not establish a tested database restore procedure. The project is an Ubuntu/Docker deployment installer for Odoo 19 Community with PostgreSQL; this is installer/infrastructure governance, not an application codebase requiring a blanket ASVS checklist. ASVS is N/A for the installer itself; if Odoo is exposed as a web application, the Odoo deployment's application assurance is a separate responsibility.
+
+### Reconfirmed and new findings
+
+| ID | Severity | Confidence | Evidence | Impact / affected assets | Remediation and testable acceptance | Status | Residual risk |
+|---|---|---|---|---|---|---|---|
+| ODOO-SEC-001 | High | High | `docker-compose.yml`: Odoo publishes `"${ODOO_PORT:-8069}:8069"` without a host-IP restriction; README describes direct HTTP URL; `config/odoo.conf` sets `proxy_mode = False`. | Odoo HTTP listener may be reachable on every host interface; untrusted-network exposure risks session/data compromise. | Bind upstream to loopback or a deliberately restricted private interface; require a trusted HTTPS reverse proxy, correct proxy-mode configuration, firewall allowlist and validated forwarded-header trust. Verify listening sockets, external reachability from an untrusted test network, HTTPS redirect/cookie/header behavior and proxy trust boundaries. | OPEN | Live host firewall, DNS, reverse proxy and exposure not inspected. Do not assume currently internet reachable. |
+| ODOO-SEC-002 | Medium | High | `docker-compose.yml`: `postgres:${POSTGRES_VERSION:-15}` and `odoo:${ODOO_VERSION:-19.0}` are mutable tags, not immutable digests. | Rebuild/update may pull changed image content without a reviewed source revision; rollback may not reproduce the prior image. | Pin approved image digests (or enforce digest-resolved lock metadata); record image digest in release evidence; update only through reviewed changes. Verify repeated pulls resolve to recorded digests and rollback deploys the prior digest. | OPEN | Vendor image supply-chain and upstream patch cadence remain external dependencies. |
+| ODOO-OPS-001 | Medium | High | `scripts/update.sh`: rollback trap resets the Git checkout and restarts Compose; it does not restore PostgreSQL/Odoo volumes or a database snapshot. `UPDATE.md` separately warns to back up before significant upgrades. | A failed Odoo migration or incompatible schema/data change can leave persistent database state incompatible with the previous application revision; Git rollback alone is not a database rollback. | Add an explicit pre-upgrade database backup checkpoint and documented restore procedure; classify app-only vs schema/data migrations; require tested restore before major/minor upgrade where migration risk exists. Verify by restoring a backup into an isolated environment and proving application startup/data integrity. | OPEN | No backup/restore test or production backup policy was inspected. |
+| ODOO-SUPPLY-001 | Medium | High | `.github/workflows/ci.yml` uses mutable action refs `actions/checkout@v4` and `ludeeus/action-shellcheck@2.0.0`; `validate.yml` pins checkout to a full SHA. Neither workflow evidences SCA, secret scanning, SBOM or artifact provenance. | Workflow dependency compromise and undetected supply-chain/configuration issues. | Pin third-party actions to verified full commit SHAs with version comments; add proportionate secret/dependency/license scans and SBOM generation; publish provenance for versioned artifacts if/when artifacts are released. Verify permissions, action pins and generated scan/SBOM evidence. | OPEN | No release artifact pipeline currently evidenced; provenance applicability depends on release model. |
+
+### Existing safeguards observed
+
+- `install.sh` uses `set -euo pipefail` and `umask 077`; generated `.env` is chmod 600 and root credential output is chmod 600.
+- Configuration is parsed as KEY=value rather than sourced as shell code.
+- PostgreSQL is not host-published in the Compose file; the database health check gates Odoo startup.
+- The updater checks trusted Git origin, rejects dirty/untracked worktrees and divergent history, requires fast-forward, validates Compose and waits for service health.
+- The updater does not delete Docker volumes during its rollback path.
+- CI has shell syntax and ShellCheck validation; one workflow uses SHA-pinned checkout and both workflows declare `contents: read`.
+
+These are source/configuration observations only; no installer, Compose stack, CI workflow, host, firewall or restore test was executed.
+
+### Requirements traceability and release gates
+
+| Work item | Priority | Status | Acceptance evidence |
+|---|---|---|---|
+| ODOO-SEC-001 network boundary / TLS reverse proxy | P0 | OPEN | Restricted bind + firewall/proxy verification from trusted and untrusted networks |
+| ODOO-SEC-002 immutable image identity | P1 | OPEN | Digest-pinned images and repeatable deployment/rollback |
+| ODOO-OPS-001 database-aware upgrade rollback | P1 | OPEN | Isolated backup restore rehearsal with data-integrity checks |
+| ODOO-SUPPLY-001 CI and supply-chain hardening | P2 | OPEN | SHA-pinned actions, least privilege, SCA/secret/license reports, SBOM/provenance where applicable |
+| ODOO-DOC-001 operator runbook | P2 | PLANNED | Document proxy topology, firewall ports, secret handling, backup schedule/retention, restore, upgrade compatibility and incident recovery |
+
+Owner: NOT ASSIGNED (no owner evidence retrieved). Dependencies: production proxy/firewall decisions and database backup target are NOT ASSESSED. No completion date is assigned.
+
+### Standards mapping
+
+- NIST SSDF 1.1: PO.1/PO.3 (security requirements and risk), PS.1/PS.2 (protect software and release integrity), PW.4 (secure code/configuration review), RV.1/RV.2 (vulnerability response).
+- CWE: CWE-668 (exposure of resource to wrong sphere), CWE-829 (untrusted functionality / supply-chain dependency), CWE-494 (download of code without integrity/authenticity verification) as applicable to the deployment/update trust model.
+- CIS Docker and Ubuntu guidance: host daemon exposure, least privilege, image identity, network segmentation, filesystem/secret permissions; exact benchmark profile/version to be selected for the supported Ubuntu/Docker versions.
+- OWASP ASVS: not assigned to this installer repository. Odoo web application assurance must be assessed separately at an explicitly selected level; do not infer Odoo compliance from this installer review.
+
+### Review limitations
+
+No builds, shell tests, ShellCheck, Compose validation, image pulls, container startup, vulnerability scans, secret scans, live network tests, production host inspection, database backup or restore were run. Findings remain OPEN; no fix is claimed and none is VERIFIED.
