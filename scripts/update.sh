@@ -26,6 +26,11 @@ if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
   exit 1
 fi
 
+if [ "$(git branch --show-current)" != "$BRANCH" ]; then
+  echo "Refusing update outside the main branch." >&2
+  exit 1
+fi
+
 git fetch origin "$BRANCH" --prune
 LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse "origin/$BRANCH")"
@@ -43,9 +48,12 @@ fi
 
 PREVIOUS="$LOCAL"
 rollback() {
+  trap - ERR
   echo "Update failed; restoring repository revision $PREVIOUS." >&2
-  git reset --hard "$PREVIOUS"
-  docker compose up -d --wait --wait-timeout 120 --remove-orphans || true
+  git reset --keep "$PREVIOUS" || { echo "Rollback blocked by local changes; inspect the checkout." >&2; exit 1; }
+  docker compose up -d --wait --wait-timeout 120 --remove-orphans || echo "Previous stack restart failed; manual recovery required." >&2
+  echo "Source rollback does not reverse database migrations; inspect backup/restore requirements." >&2
+  exit 1
 }
 trap rollback ERR
 

@@ -24,7 +24,7 @@ Because Odoo and PostgreSQL changes can involve database migrations or compatibi
 /path/to/odoo19-installer/scripts/update.sh
 ```
 
-The script validates the update path and restores the previous repository revision if the update command fails. Docker volumes are never deleted by the updater or rollback path.
+The script validates the update path and restores the previous repository revision if possible when an update fails. A source/image rollback cannot reverse database migrations; use a verified compatible backup/restore plan for schema-changing upgrades. Docker volumes are never deleted by the updater or rollback path.
 
 ## Rollback
 

@@ -139,3 +139,10 @@ Owner: NOT ASSIGNED (no owner evidence retrieved). Dependencies: production prox
 ### Review limitations
 
 No builds, shell tests, ShellCheck, Compose validation, image pulls, container startup, vulnerability scans, secret scans, live network tests, production host inspection, database backup or restore were run. Findings remain OPEN; no fix is claimed and none is VERIFIED.
+
+
+## Deployment lifecycle review — 2026-12-25
+
+ODOO-OPS-001 lifecycle follow-up: generated config/odoo.conf and custom addons previously appeared as untracked files and blocked updater after install; gitignore now excludes deployment-local paths. Updater enforces main, avoids force reset, reports migration recovery boundary; installer supplies openssl even with existing Docker. Shell syntax passed; existing DB restore/rehearsal and production readiness OPEN.
+
+Status: FIXED—UNVERIFIED for runtime/code items until the acceptance tests pass; documentation changes and static checks only verified. Reviewer: automated maintenance. No production execution or destructive operations.

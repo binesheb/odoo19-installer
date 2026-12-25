@@ -129,6 +129,11 @@ EOF
 }
 
 install_docker
+# A host with preinstalled Docker may not have the credential generator.
+if ! command -v openssl >/dev/null 2>&1; then
+  apt-get update
+  apt-get install -y openssl
+fi
 
 cd "$SCRIPT_DIR"
 

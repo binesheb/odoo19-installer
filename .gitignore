@@ -4,3 +4,5 @@
 .env
 .env.*
 .last-update-revision
+/config/odoo.conf
+/addons/
