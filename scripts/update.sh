@@ -21,7 +21,11 @@ case "$ORIGIN" in
     ;;
 esac
 
-if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+if ! LOCAL_STATUS="$(git status --porcelain --untracked-files=all)"; then
+  echo "Refusing update: unable to verify local checkout status." >&2
+  exit 1
+fi
+if [ -n "$LOCAL_STATUS" ]; then
   echo "Refusing to update with local changes or untracked files." >&2
   exit 1
 fi
