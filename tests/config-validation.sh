@@ -3,10 +3,11 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=scripts/config-validation.sh
 source scripts/config-validation.sh
-ODOO_VERSION=19.0
-POSTGRES_VERSION=15
-POSTGRES_DB=postgres
-POSTGRES_USER=odoo
+export ODOO_VERSION=19.0
+export POSTGRES_VERSION=15
+export POSTGRES_DB=postgres
+export POSTGRES_USER=odoo
+export ODOO_PORT
 
 for ODOO_PORT in 1 8069 65535; do
   validate_deployment_config
