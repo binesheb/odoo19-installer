@@ -148,3 +148,8 @@ ODOO-OPS-001 lifecycle follow-up: generated config/odoo.conf and custom addons p
 Status: FIXED—UNVERIFIED for runtime/code items until the acceptance tests pass; documentation changes and static checks only verified. Reviewer: automated maintenance. No production execution or destructive operations.
 
 Verification evidence, 2026-12-25, code revision `7080ef16334973c6dd1ea82103e372ca52bcb073`: Exact-code CI: [Validate deployment #27](https://github.com/binesheb/odoo19-installer/actions/runs/51782585434) PASS and [CI #10](https://github.com/binesheb/odoo19-installer/actions/runs/51782585431) PASS, including Docker Compose smoke. This verifies the existing checks, not actual installer/upgrade, existing-database migration, backup restoration, or production host readiness; ODOO-OPS-001 remains open.
+
+
+### 2026-12-28 — installer preflight
+
+ODOO-OPS-002: enforce nonempty required values and canonical decimal port range in both the config.env baseline and authoritative existing .env before package installation or service launch. This prevents octal interpretation/overflow and blind reuse of blank values. Explicitly refuse an empty existing PostgreSQL password, preserve existing credentials and report variable names only. Added pure shell preflight tests to CI; no installer, Docker service, root credential output, database, or production installation was executed. Concurrent installers, secret file ACLs, immutable image identity, backup/restore and live readiness are separate open gates.

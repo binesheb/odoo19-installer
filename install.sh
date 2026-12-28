@@ -64,18 +64,30 @@ if [[ "${VERSION_ID:-}" != "24.04" ]]; then
   echo
 fi
 
-required_config=(ODOO_VERSION ODOO_PORT POSTGRES_VERSION POSTGRES_DB POSTGRES_USER)
-for variable in "${required_config[@]}"; do
-  if [[ -z "${!variable:-}" ]]; then
-    echo "ERROR: Required configuration value is missing: $variable"
-    echo "Check config.env and provide a non-empty value."
+# shellcheck source=scripts/config-validation.sh
+source "$SCRIPT_DIR/scripts/config-validation.sh"
+validate_deployment_config || exit 1
+
+# A re-install uses the existing deployment settings rather than config.env.
+# Validate them before installing Docker, creating files, or starting services.
+POSTGRES_PASSWORD_FILE="$SCRIPT_DIR/.env"
+EXISTING_ENV=false
+if [[ -f "$POSTGRES_PASSWORD_FILE" ]]; then
+  EXISTING_ENV=true
+  echo "==> Existing .env found; keeping existing credentials"
+  for variable in ODOO_VERSION ODOO_PORT POSTGRES_VERSION POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD; do
+    if ! value="$(read_env_value "$POSTGRES_PASSWORD_FILE" "$variable")"; then
+      echo "ERROR: Existing .env has a missing or duplicated value: $variable"
+      echo "Refusing to continue with ambiguous credentials."
+      exit 1
+    fi
+    printf -v "$variable" '%s' "$value"
+  done
+  validate_deployment_config || exit 1
+  if [[ -z "$POSTGRES_PASSWORD" ]]; then
+    echo "ERROR: Existing .env contains an empty POSTGRES_PASSWORD."
     exit 1
   fi
-done
-
-if ! [[ "$ODOO_PORT" =~ ^[0-9]+$ ]] || (( ODOO_PORT < 1 || ODOO_PORT > 65535 )); then
-  echo "ERROR: ODOO_PORT must be a TCP port between 1 and 65535."
-  exit 1
 fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -139,9 +151,11 @@ cd "$SCRIPT_DIR"
 
 mkdir -p config addons
 
-POSTGRES_PASSWORD_FILE="$SCRIPT_DIR/.env"
-
-if [[ ! -f "$POSTGRES_PASSWORD_FILE" ]]; then
+if [[ "$EXISTING_ENV" == false ]]; then
+  if [[ -e "$POSTGRES_PASSWORD_FILE" ]]; then
+    echo "ERROR: .env appeared after preflight; stop concurrent installation and retry."
+    exit 1
+  fi
   POSTGRES_PASSWORD="$(openssl rand -hex 16)"
   cat > "$POSTGRES_PASSWORD_FILE" <<EOF
 ODOO_VERSION=$ODOO_VERSION
@@ -152,16 +166,6 @@ POSTGRES_USER=$POSTGRES_USER
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
 EOF
   chmod 600 "$POSTGRES_PASSWORD_FILE"
-else
-  echo "==> Existing .env found; keeping existing credentials"
-  for variable in ODOO_VERSION ODOO_PORT POSTGRES_VERSION POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD; do
-    if ! value="$(read_env_value "$POSTGRES_PASSWORD_FILE" "$variable")"; then
-      echo "ERROR: Existing .env has a missing or duplicated value: $variable"
-      echo "Refusing to continue with ambiguous credentials."
-      exit 1
-    fi
-    printf -v "$variable" '%s' "$value"
-  done
 fi
 
 if [[ ! -f config/odoo.conf ]]; then

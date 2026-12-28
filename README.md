@@ -40,7 +40,7 @@ Odoo and PostgreSQL are isolated from the host operating system. Data is stored 
 
 Edit `config.env` before installation to change the Odoo version, port, PostgreSQL version, database name, or database user.
 
-The installer creates a local `.env` containing generated credentials. It is excluded from Git. Configuration files are parsed as simple `KEY=value` data; they are not executed as shell scripts.
+The installer creates a local `.env` containing generated credentials. It is excluded from Git. Configuration files are parsed as simple `KEY=value` data; they are not executed as shell scripts. Set `ODOO_PORT` to a canonical decimal port (1–65535, without leading zeroes). Existing `.env` settings and nonempty PostgreSQL password are checked before any Docker installation or service start; invalid configuration is rejected without printing secret values.
 
 ## Updating an installed deployment
 

@@ -20,6 +20,11 @@ jobs:
         run: |
           bash -n install.sh
           bash -n scripts/update.sh
+          bash -n scripts/config-validation.sh
+          bash -n tests/config-validation.sh
+
+      - name: Validate configuration preflight
+        run: bash tests/config-validation.sh
 
       - name: ShellCheck
         uses: ludeeus/action-shellcheck@2.0.0
