@@ -27,11 +27,13 @@ jobs:
         run: bash tests/config-validation.sh
 
       - name: ShellCheck
-        uses: ludeeus/action-shellcheck@2.0.0
-        with:
-          shellcheck_options: --format=gcc --external-sources
-          scandir: .
-          additional_files: install.sh scripts/update.sh
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck --version
+          shellcheck -x --format=gcc install.sh scripts/update.sh scripts/config-validation.sh tests/config-validation.sh
 
       - name: Compose configuration
         run: |
