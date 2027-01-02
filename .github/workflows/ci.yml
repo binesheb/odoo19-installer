@@ -22,9 +22,13 @@ jobs:
           bash -n scripts/update.sh
           bash -n scripts/config-validation.sh
           bash -n tests/config-validation.sh
+          bash -n tests/update-checkout-guard.sh
 
       - name: Validate configuration preflight
         run: bash tests/config-validation.sh
+
+      - name: Validate updater checkout safety
+        run: bash tests/update-checkout-guard.sh
 
       - name: ShellCheck
         run: |
@@ -33,7 +37,7 @@ jobs:
             sudo apt-get install -y shellcheck
           fi
           shellcheck --version
-          shellcheck -x --format=gcc install.sh scripts/update.sh scripts/config-validation.sh tests/config-validation.sh
+          shellcheck -x --format=gcc install.sh scripts/update.sh scripts/config-validation.sh tests/config-validation.sh tests/update-checkout-guard.sh
 
       - name: Compose configuration
         run: |

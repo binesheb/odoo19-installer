@@ -35,24 +35,47 @@ if [ "$(git branch --show-current)" != "$BRANCH" ]; then
   exit 1
 fi
 
+PREVIOUS="$(git rev-parse --verify HEAD)"
 git fetch origin "$BRANCH" --prune
-LOCAL="$(git rev-parse HEAD)"
-REMOTE="$(git rev-parse "origin/$BRANCH")"
+REMOTE="$(git rev-parse --verify "origin/$BRANCH^{commit}")"
 
-if [ "$LOCAL" = "$REMOTE" ]; then
+# Recheck after the potentially lengthy fetch and before every source-changing step.
+verify_checkout() {
+  local expected="$1" branch revision status
+  branch="$(git branch --show-current)" || return 1
+  revision="$(git rev-parse --verify HEAD)" || return 1
+  status="$(git status --porcelain --untracked-files=all)" || return 1
+  [ "$branch" = "$BRANCH" ] && [ "$revision" = "$expected" ] && [ -z "$status" ]
+}
+
+if ! verify_checkout "$PREVIOUS"; then
+  echo "Refusing update: checkout changed during fetch or cannot be verified." >&2
+  exit 1
+fi
+
+if [ "$PREVIOUS" = "$REMOTE" ]; then
   echo "Already up to date with origin/$BRANCH."
   exit 0
 fi
 
-BASE="$(git merge-base HEAD "origin/$BRANCH")"
-if [ "$LOCAL" != "$BASE" ]; then
+if ! git merge-base --is-ancestor "$PREVIOUS" "$REMOTE"; then
   echo "Refusing unsafe update: local history diverged from origin/$BRANCH." >&2
   exit 1
 fi
 
-PREVIOUS="$LOCAL"
+# A failed merge has not established a deployment candidate: never run rollback for it.
+git merge --ff-only "$REMOTE"
+if ! verify_checkout "$REMOTE"; then
+  echo "Refusing deployment: updated checkout changed or cannot be verified." >&2
+  exit 1
+fi
+
 rollback() {
   trap - ERR
+  if ! verify_checkout "$REMOTE"; then
+    echo "Rollback blocked: checkout changed or cannot be verified; inspect manually." >&2
+    exit 1
+  fi
   echo "Update failed; restoring repository revision $PREVIOUS." >&2
   git reset --keep "$PREVIOUS" || { echo "Rollback blocked by local changes; inspect the checkout." >&2; exit 1; }
   docker compose up -d --wait --wait-timeout 120 --remove-orphans || echo "Previous stack restart failed; manual recovery required." >&2
@@ -60,8 +83,6 @@ rollback() {
   exit 1
 }
 trap rollback ERR
-
-git merge --ff-only "origin/$BRANCH"
 docker compose config >/dev/null
 docker compose pull
 docker compose up -d --wait --wait-timeout 120 --remove-orphans

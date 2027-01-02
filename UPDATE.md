@@ -10,7 +10,7 @@ Run the bundled updater from the installation directory:
 bash scripts/update.sh
 ```
 
-The updater only accepts fast-forward changes from `origin/main`. It refuses local changes or diverged history, validates Docker Compose, refreshes declared images, restarts the stack, and records the previous repository revision in `.last-update-revision` for recovery.
+The updater only accepts fast-forward changes from `origin/main`. It pins the fetched commit, refuses checkout changes during fetch, and only arms rollback after the exact merge succeeds. If the checkout changes during deployment, rollback stops for manual inspection. It validates Docker Compose, refreshes declared images, restarts the stack, and records the previous repository revision in `.last-update-revision` for recovery.
 
 Before applying production changes, take a database backup appropriate to the deployment. Review incoming changes when they may affect images, addons, or database compatibility.
 
